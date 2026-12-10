@@ -13,6 +13,7 @@
   --hair: #c9c7c0;
   --panel: #efeee9;
   --card-bg: #fbfaf8;
+  --surface: #ffffff;   /* card/poster/photo plates, re-pointed in dark mode */
   --body: #55534d;
   --body-strong: #45443f;
   --date: #a19e95;
@@ -67,16 +68,54 @@ h1, h2, h3 { margin: 0; }
 }
 
 /* --------------------------------- dark mode -------------------------------
-   The design inverts whole scopes and re-inverts images, so one filter flips
-   the entire palette without a second set of tokens. */
+   One filter flips whole scopes; anything that owns its colour (photos, brand
+   marks) carries a counter-filter that cancels it.
+
+   The cancellation only holds if both sides are exactly invert(1). The old
+   pairing — invert(0.93) hue-rotate(180deg) on the scope against invert(1)
+   hue-rotate(180deg) on images — did not cancel: the amounts differ, and CSS
+   hue-rotate is a linear matrix approximation, so applying it twice
+   desaturates rather than returning the original. That is why photos and
+   brand icons came back grey.
+
+   Softness is kept by re-pointing the surface tokens instead, so invert(1)
+   lands on a warm near-black rather than pure #000. */
 
 html.zq-dark { background: #131315; }
 html.zq-dark body { background: #131315; }
-html.zq-dark .page { background: #141416 !important; }
+html.zq-dark .page { background: #131315 !important; }
 
-[data-theme-scope] { filter: invert(0) hue-rotate(0deg); transition: filter 0.5s cubic-bezier(0.4, 0, 0.2, 1); }
-html.zq-dark [data-theme-scope] { filter: invert(0.93) hue-rotate(180deg); }
-html.zq-dark [data-theme-scope] img { filter: invert(1) hue-rotate(180deg); }
+html.zq-dark {
+  --bg: #ececea;        /* inverts to #131315 */
+  --panel: #e4e3df;     /* inverts to #1b1c20 */
+  --card-bg: #e9e8e4;   /* inverts to #16171b */
+  --surface: #eceae6;   /* inverts to #131519 */
+}
+
+[data-theme-scope] { filter: invert(0); }
+html.zq-theme-anim [data-theme-scope] { transition: filter 0.45s cubic-bezier(0.4, 0, 0.2, 1); }
+html.zq-dark [data-theme-scope] { filter: invert(1); }
+
+/* Cancel the scope inversion for anything that must keep its own colour.
+   .chip__dot carries it for the whole chip mark, so .chip__icon must not
+   repeat it — a nested filter would invert the icon a third time. */
+html.zq-dark [data-theme-scope] img,
+html.zq-dark [data-theme-scope] .pill__icon,
+html.zq-dark [data-theme-scope] .tag__icon,
+html.zq-dark [data-theme-scope] .chip__dot,
+html.zq-dark [data-theme-scope] .verified,
+html.zq-dark [data-theme-scope] .entry__medal { filter: invert(1); }
+
+/* The contact block is the one section already dark in light mode, so
+   inverting it turned it pale with unreadable text. In dark mode it is
+   authored light and inverts into a panel one step above the page. */
+html.zq-dark .contact { background: #e2e1dc; color: #1a1a18; }
+html.zq-dark .contact__k,
+html.zq-dark .contact__icon,
+html.zq-dark .site-footer .wrap { color: #6e6c66; }
+html.zq-dark .contact a { color: #1a1a18; border-bottom-color: #4f4e49; }
+html.zq-dark .contact a:hover { border-bottom-color: #1a1a18; }
+html.zq-dark .site-footer { border-top-color: #cbc9c3; }
 
 [data-themebtn] svg { transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s ease; }
 [data-themebtn][data-on="dark"] svg { transform: rotate(140deg); }
@@ -268,6 +307,23 @@ html.zq-dark [data-theme-scope] img { filter: invert(1) hue-rotate(180deg); }
 .rule > div { height: 1px; background: var(--line); }
 .section { padding: 72px 32px; }
 
+/* ------------------------------- section stops -----------------------------
+   The page settles at the top of each section instead of free-running past
+   everything. This is done in app.js, not with CSS scroll-snap.
+
+   CSS scroll-snap was tried first and had to go: scroll-snap-type on the root
+   fights scroll-behavior: smooth on the same element, and measured rest
+   positions bounced backwards (600 -> 453 -> 0) instead of settling. Proximity
+   also gives no control over how near is near enough, and the sticky hero has
+   no usable snap area of its own — a sticky element's area sits at the top of
+   the viewport permanently and traps the scroll there.
+
+   app.js instead waits for the scroll to actually stop, then eases to the
+   nearest section start only if it is already within reach. Section
+   padding-top (72px) keeps each heading clear of the sticky header. */
+
+[data-stop] { scroll-margin-top: 0; }
+
 /* --------------------------------- 01 about -------------------------------- */
 
 .about { display: grid; gap: 30px; }
@@ -312,7 +368,46 @@ html.zq-dark [data-theme-scope] img { filter: invert(1) hue-rotate(180deg); }
 .roles { display: grid; gap: 34px; }
 .role { display: grid; grid-template-columns: 168px 1fr; gap: 8px 32px; align-items: start; }
 .role__when { font-size: 13.5px; color: var(--date); letter-spacing: 0.01em; padding-top: 4px; }
+.role__row { display: flex; gap: 16px; align-items: flex-start; min-width: 0; }
 .role__body { display: grid; gap: 4px; min-width: 0; }
+
+/* Org mark. The slot paints the organisation's initial itself, so a row reads
+   as finished before any logo file exists. A logo image covers that initial
+   when the file is there, and deletes itself (onerror in the markup) when it
+   is not — so dropping a PNG into assets/logos/ is the whole install. */
+.orglogo {
+  position: relative;
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  margin-top: 2px;
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  background: var(--surface);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.orglogo::before {
+  content: attr(data-mark);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--faint);
+}
+.orglogo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 6px;
+  background: inherit;
+}
+
+/* Logos keep a light chip in both themes. Authored dark here so the scope
+   inversion lands it back on near-white — a logo drawn in its own dark ink
+   would otherwise disappear against a dark page. */
+html.zq-dark .orglogo { background: #181818; border-color: #343434; }
 .role__title { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
 .role__org { font-size: 14.5px; font-weight: 600; color: var(--body-strong); }
 .role__place { font-size: 14.5px; color: var(--faint); }
@@ -386,7 +481,7 @@ html.zq-dark [data-theme-scope] img { filter: invert(1) hue-rotate(180deg); }
   border-color: var(--ink);
   transform: translateY(-3px);
   box-shadow: 0 10px 22px -12px rgba(32, 32, 30, 0.4);
-  background: #fff;
+  background: var(--surface);
 }
 .chip__dot {
   width: 28px; height: 28px;
@@ -486,7 +581,7 @@ html.zq-dark [data-theme-scope] img { filter: invert(1) hue-rotate(180deg); }
   cursor: pointer;
   position: relative;
   border: 1px solid var(--line);
-  background: #fff;
+  background: var(--surface);
   padding: 0;
   font: inherit;
   color: inherit;
@@ -517,7 +612,7 @@ html.zq-dark [data-theme-scope] img { filter: invert(1) hue-rotate(180deg); }
 }
 
 .posters { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 18px; }
-.poster { border-bottom: none; position: relative; display: block; border: 1px solid var(--line); background: #fff; }
+.poster { border-bottom: none; position: relative; display: block; border: 1px solid var(--line); background: var(--surface); }
 .poster__frame { aspect-ratio: 3 / 4; overflow: hidden; }
 .poster__frame img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; display: block; }
 .poster__foot { border-top: 1px solid var(--line-soft); padding: 10px 12px; display: grid; gap: 3px; }
@@ -578,7 +673,7 @@ html.zq-dark [data-theme-scope] img { filter: invert(1) hue-rotate(180deg); }
 .banner { position: relative; aspect-ratio: 16 / 9; border: 1px solid var(--line); background: var(--panel); overflow: hidden; }
 .banner img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
-.shot { margin: 0; flex: 0 0 260px; scroll-snap-align: start; border: 1px solid var(--line); background: #fff; }
+.shot { margin: 0; flex: 0 0 260px; scroll-snap-align: start; border: 1px solid var(--line); background: var(--surface); }
 .shot__frame { aspect-ratio: 3 / 2; overflow: hidden; }
 .shot__frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .shot figcaption {
@@ -741,6 +836,8 @@ html.zq-dark [data-theme-scope] img { filter: invert(1) hue-rotate(180deg); }
 .tl__items { display: grid; gap: 52px; }
 .tl__item { position: relative; }
 .tl__dot { position: absolute; left: -30px; top: 7px; width: 11px; height: 11px; border-radius: 50%; background: var(--ink); }
+.tl__head { display: flex; gap: 16px; align-items: flex-start; }
+.tl__id { min-width: 0; }
 .tl__when { font-size: 13.5px; font-weight: 600; color: var(--date); letter-spacing: 0.01em; }
 .tl__title { margin-top: 3px; font-size: 22px; font-weight: 700; letter-spacing: -0.025em; }
 .tl__org { margin-top: 3px; font-size: 15px; font-weight: 600; color: var(--body-strong); }

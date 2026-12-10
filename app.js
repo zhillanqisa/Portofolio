@@ -26,6 +26,15 @@
   try { dark = localStorage.getItem('zqz-theme') === 'dark'; } catch (e) {}
   document.documentElement.classList.toggle('zq-dark', dark);
 
+  // The inline <head> script has already set zq-dark before first paint. The
+  // filter transition is only armed a frame later, so loading straight into
+  // dark mode does not animate up from light.
+  requestAnimationFrame(function () {
+    requestAnimationFrame(function () {
+      document.documentElement.classList.add('zq-theme-anim');
+    });
+  });
+
   function themeIcon(btn) {
     btn.textContent = '';
     var s = svg('svg', { width: 17, height: 17, viewBox: '0 0 24 24', fill: 'none',
@@ -398,6 +407,69 @@
     });
     render();
   }
+
+  /* ------------------------------- section stops -----------------------------
+     Settle on the top of a section once the scroll has actually stopped, so
+     the page reads as a run of clean stops rather than one long slide.
+
+     Done here rather than with CSS scroll-snap. Snapping the root element
+     fights scroll-behavior: smooth on that same element — measured rest
+     positions bounced backwards (600 -> 453 -> 0) instead of settling — and
+     proximity gives no say over how near counts as near. This only moves the
+     page when the reader has already come to rest within reach of a stop, so
+     sections taller than the screen, and anything read mid-section, are left
+     alone. */
+
+  (function () {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    var sections = $$('.section, .skills-section, .contact');
+    if (!sections.length) return;
+    sections.forEach(function (n) { n.setAttribute('data-stop', ''); });
+
+    var busy = false;      // our own eased scroll is running
+    var touching = false;  // finger still down; momentum has not finished
+    var timer = 0;
+
+    function stops() {
+      var y = window.scrollY;
+      return [0].concat(sections.map(function (n) {
+        return Math.round(n.getBoundingClientRect().top + y);
+      }));
+    }
+
+    function settle() {
+      if (busy || touching) return;
+      if (box && !box.hidden) return;
+      var y = window.scrollY;
+      var max = document.documentElement.scrollHeight - window.innerHeight;
+      if (y < 4 || y > max - 4) return;  // both ends already read as stops
+
+      var best = null, bestD = Infinity;
+      stops().forEach(function (s) {
+        var d = Math.abs(s - y);
+        if (d < bestD) { bestD = d; best = s; }
+      });
+
+      // Close enough to be worth finishing, far enough not to be a no-op.
+      var reach = Math.min(240, window.innerHeight * 0.28);
+      if (best === null || bestD < 3 || bestD > reach) return;
+
+      busy = true;
+      window.scrollTo({ top: best, behavior: 'smooth' });
+      setTimeout(function () { busy = false; }, 650);
+    }
+
+    window.addEventListener('scroll', function () {
+      if (busy) return;
+      clearTimeout(timer);
+      timer = setTimeout(settle, 150);
+    }, { passive: true });
+
+    window.addEventListener('touchstart', function () { touching = true; }, { passive: true });
+    window.addEventListener('touchend', function () { touching = false; }, { passive: true });
+    window.addEventListener('resize', function () { clearTimeout(timer); });
+  })();
 
   /* ------------------------------- scroll reveal ----------------------------- */
 
