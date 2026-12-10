@@ -375,34 +375,51 @@ html.zq-dark .site-footer { border-top-color: #cbc9c3; }
    as finished before any logo file exists. A logo image covers that initial
    when the file is there, and deletes itself (onerror in the markup) when it
    is not — so dropping a PNG into assets/logos/ is the whole install. */
+/* The chip is 48px tall and sizes its own width from the logo, because real
+   organisation logos are not all square: the official PIMNAS 39 mark is a 3:1
+   wordmark, while HMTP and Wiratama are 1:1 emblems. Forcing both into a 48px
+   square would shrink the wordmark to 16px of readable height. A square logo
+   therefore gets a 48px square chip and a wide one gets a wide chip, and the
+   row still lines up because the height is shared. */
 .orglogo {
-  position: relative;
-  flex: 0 0 48px;
-  width: 48px;
+  flex: 0 0 auto;
+  min-width: 48px;
   height: 48px;
   margin-top: 2px;
+  padding: 5px 7px;
   border: 1px solid var(--line-soft);
   border-radius: 12px;
   background: var(--surface);
-  display: grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   overflow: hidden;
 }
+
+/* The chip paints the organisation's initial itself, so a row reads as
+   finished before any logo file exists. The letter is dropped the moment a
+   logo is actually in the chip; the img deletes itself (onerror in the
+   markup) when the file is missing, which brings the letter back. */
 .orglogo::before {
   content: attr(data-mark);
   font-size: 16px;
   font-weight: 600;
   color: var(--faint);
 }
+.orglogo:has(img)::before { content: none; }
+
 .orglogo img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
+  display: block;
   height: 100%;
+  width: auto;
+  max-width: 132px;
   object-fit: contain;
-  padding: 6px;
-  background: inherit;
 }
+
+/* A logo that carries its own background fills the chip edge to edge instead
+   of floating inside it with a rim of chip colour showing around it. */
+.orglogo--bleed { padding: 0; }
+.orglogo--bleed img { width: 100%; height: 100%; object-fit: cover; }
 
 /* Logos keep a light chip in both themes. Authored dark here so the scope
    inversion lands it back on near-white — a logo drawn in its own dark ink

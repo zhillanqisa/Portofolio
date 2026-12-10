@@ -94,18 +94,24 @@ Each Experience row has a logo slot that paints the organisation's initial, so a
 row looks finished whether or not a logo file exists. Drop a file in and it takes
 over automatically — no markup change:
 
-| File | Used for | Status |
-| --- | --- | --- |
-| `assets/logos/undip.png` | Education, workshop credit | present |
-| `assets/logos/uh-manoa.png` | Workshop credit | present |
-| `assets/logos/geoloka.png` | Geoloka by Wiratama Geocreative | **missing** — shows `G` |
-| `assets/logos/dananjaya.png` | PT. Dananjaya Design Indonesia | **missing** — shows `D` |
-| `assets/logos/pimnas39.png` | PIMNAS 39 | **missing** — falls back to UNDIP |
-| `assets/logos/hmtp.png` | HMTP | **missing** — falls back to UNDIP |
+| File | Used for | Source | Shape |
+| --- | --- | --- | --- |
+| `assets/logos/undip.png` | Education, workshop credit | — | square |
+| `assets/logos/uh-manoa.png` | Workshop credit | — | square |
+| `assets/logos/geoloka.png` | Geoloka by Wiratama Geocreative | `@wiratama.geocreative` | wordmark, 2.6:1 |
+| `assets/logos/pimnas39.png` | PIMNAS 39 | official `pimnas39.undip.ac.id` | wordmark, 3.1:1 |
+| `assets/logos/hmtp.png` | HMTP | HMTP Undip (LinkedIn) | square |
+| `assets/logos/dananjaya.png` | PT. Dananjaya Design Indonesia | not found — shows `D` | — |
 
-Square PNGs with transparent or light backgrounds work best, around 256x256.
-The two with a UNDIP fallback show the university crest until their own file
-arrives, so nothing looks broken in the meantime.
+The chip is 48px tall and takes its width from the logo, because these are not
+all the same shape: PIMNAS 39's official mark is a 3:1 wordmark while HMTP's is
+a 1:1 emblem, and forcing both into a square would cut the wordmark down to
+16px of readable height. Add `orglogo--bleed` for a logo that carries its own
+background, so it fills the chip instead of floating inside it.
+
+No logo for PT. Dananjaya Design Indonesia was found online; searches only turn
+up a differently named PT. Dananjaya Design Nusantara, which is a different
+company, so the slot keeps its `D` initial rather than showing the wrong mark.
 
 ## Known gaps
 - The page pulls two things from the network: Google Fonts, and the YouTube
