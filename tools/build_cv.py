@@ -28,6 +28,18 @@ FONTS = {
 
 PAGE_W, PAGE_H = 612.0, 792.0
 LEFT, RIGHT = 43.2, 570.5
+
+# Header block, measured off the Word original so the rebuild lands on the same
+# geometry: photo in the top-left corner, name and contact set left-aligned in
+# the column beside it rather than centred on the page.
+PHOTO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cv-portrait.jpg")
+PHOTO_RECT = (43.4, 11.35, 90.4, 69.25)
+HEADER_X = 92.9
+NAME_BASELINE = 38.3
+CONTACT_BASELINE = 53.9
+CONTACT_LEAD = 10.9
+CONTACT_WRAP = 400.0     # the original's header text box, narrower than the page
+FIRST_HEADER_BASELINE = 80.7
 RULE_X0, RULE_X1 = 41.8, 570.5
 BULLET_X, BULLET_TEXT_X = 48.2, 59.0
 BODY = 10.0          # body point size
@@ -228,12 +240,18 @@ class Sheet(object):
 def build():
     s = Sheet()
 
-    s.centered(s.y, NAME, "b", 16.0)
-    s.y += 20.0
-    for row in wrap(CONTACT, 9.0, 400.0):
-        s.centered(s.y, "".join(p for p, _ in row).rstrip(), "r", 9.0, GREY)
-        s.y += 11.0
-    s.y += 5.0
+    s.page.insert_image(pymupdf.Rect(*PHOTO_RECT), filename=PHOTO)
+
+    s.y = NAME_BASELINE
+    s.text(HEADER_X, s.y, [(NAME, "b")], 16.0)
+
+    s.y = CONTACT_BASELINE
+    for row in wrap(CONTACT, 9.0, CONTACT_WRAP):
+        s.text(HEADER_X, s.y, [("".join(t for t, _ in row).rstrip(), "r")], 9.0, GREY)
+        s.y += CONTACT_LEAD
+
+    # header() adds GAP_SECTION, so back it out to hit the original's baseline.
+    s.y = FIRST_HEADER_BASELINE - GAP_SECTION
 
     for title, blocks in SECTIONS:
         s.header(title)
